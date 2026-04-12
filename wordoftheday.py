@@ -1,16 +1,17 @@
 import discord
-import asyncio
-from datetime import datetime
-import pytz
 import os
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
+import asyncio
 import random
-
+ 
 TOKEN = os.environ["DISCORD_TOKEN"]
 CHANNEL_ID = 1491244638332260532
-
+ 
 intents = discord.Intents.default()
 client = discord.Client(intents=intents)
-
+scheduler = AsyncIOScheduler(timezone="America/New_York")
+ 
 words = [
     ("Abstruse", "adj.", "difficult to comprehend; obscure."),
     ("Accretion", "n.", "the process of growth or increase by the gradual accumulation of additional layers or matter."),
@@ -348,39 +349,35 @@ words = [
     ("Judicious", "adj.", "having or showing good judgment."),
     ("Kudos", "n.", "praise and honor received for an achievement."),
 ]
-
-# Shuffle for random order, no repeats until all words are used
+ 
 random.shuffle(words)
 word_index = [0]
-
+ 
 async def send_word_of_the_day():
-    await client.wait_until_ready()
     channel = client.get_channel(CHANNEL_ID)
-    tz = pytz.timezone("America/New_York")
-
-    while not client.is_closed():
-        now = datetime.now(tz)
-        if now.hour == 12 and now.minute == 0:
-            if word_index[0] >= len(words):
-                random.shuffle(words)
-                word_index[0] = 0
-
-            word, pos, definition = words[word_index[0]]
-            word_index[0] += 1
-
-            message = (
-                f"📖 **Word of the Day: {word}**\n"
-                f"**Part of Speech:** {pos}\n"
-                f"**Definition:** {definition}"
-            )
-            await channel.send(message)
-            await asyncio.sleep(60)
-
-        await asyncio.sleep(30)
-
+    if not channel:
+        print("Channel not found!")
+        return
+ 
+    if word_index[0] >= len(words):
+        random.shuffle(words)
+        word_index[0] = 0
+ 
+    word, pos, definition = words[word_index[0]]
+    word_index[0] += 1
+ 
+    message = (
+        f"📖 **Word of the Day: {word}**\n"
+        f"**Part of Speech:** {pos}\n"
+        f"**Definition:** {definition}"
+    )
+    await channel.send(message)
+    print(f"Sent word: {word}")
+ 
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
-    client.loop.create_task(send_word_of_the_day())
-
+    scheduler.add_job(send_word_of_the_day, CronTrigger(hour=12, minute=0))
+    scheduler.start()
+ 
 client.run(TOKEN)
