@@ -377,7 +377,9 @@ async def send_word_of_the_day():
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
-    scheduler.add_job(send_word_of_the_day, CronTrigger(hour=12, minute=0))
+    scheduler.add_job(send_word_of_the_day, CronTrigger(hour=10, minute=0))
     scheduler.start()
+ 
+client.run(TOKEN)
  
 client.run(TOKEN)
